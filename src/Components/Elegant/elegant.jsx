@@ -14,6 +14,7 @@ const Elegant = () => {
       id: item.id,
       name: item.name || "Unknown",
       price: typeof item.price === "number" ? item.price : parseFloat(item.price) || 0,
+      compareAtPrice: item.compareAtPrice ?? null,
       imageUrl: Array.isArray(item.imageUrl) && item.imageUrl.length > 0 ? item.imageUrl[0] : item.imageUrl || "https://via.placeholder.com/300",
     }));
 
@@ -42,7 +43,6 @@ const Elegant = () => {
       <div className="product-grid-elegant">
         {poiseProducts.length > 0 ? (
           poiseProducts.map((item) => {
-            const slashedPrice = item.price * 1.2; // 20% higher slashed price
             return (
               <Link
                 to={`/product/poise/${item.id}`}
@@ -67,12 +67,14 @@ const Elegant = () => {
                     </div>
                     <div className="product-cost-elegant">
                       <data>
-                        <span className="slashed-price">
-                          ₦{slashedPrice.toLocaleString("en-NG", {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })}
-                        </span>
+                        {item.compareAtPrice !== null && (
+                          <span className="slashed-price">
+                            ₦{item.compareAtPrice.toLocaleString("en-NG", {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            })}
+                          </span>
+                        )}
                         <span className="current-price">
                           ₦{item.price.toLocaleString("en-NG", {
                             minimumFractionDigits: 2,

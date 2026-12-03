@@ -1,7 +1,26 @@
 import { useEffect, useRef, useState, type DragEvent, type FormEvent } from "react"
-import { api, type Collection, type Product, type ProductFields } from "./api.ts"
+import { api, type Collection, type Color, type Product, type ProductFields } from "./api.ts"
 
 const STANDARD_SIZES = ["XS", "S", "M", "L", "XL", "XXL"]
+const PRESET_COLORS: ReadonlyArray<Color> = [
+  { name: "Black", hex: "#000000" },
+  { name: "White", hex: "#ffffff" },
+  { name: "Cream", hex: "#f3ead3" },
+  { name: "Beige", hex: "#d8c3a5" },
+  { name: "Brown", hex: "#6f4e37" },
+  { name: "Grey", hex: "#8a8a8a" },
+  { name: "Navy", hex: "#1f2a44" },
+  { name: "Blue", hex: "#2f5fb3" },
+  { name: "Green", hex: "#2e6b3f" },
+  { name: "Emerald", hex: "#2e8b57" },
+  { name: "Wine", hex: "#722f37" },
+  { name: "Red", hex: "#c0262d" },
+  { name: "Pink", hex: "#e7a1b0" },
+  { name: "Purple", hex: "#6b3fa0" },
+  { name: "Yellow", hex: "#e9c13b" },
+  { name: "Orange", hex: "#e0701f" },
+  { name: "Gold", hex: "#c9a227" }
+]
 const PLACEHOLDER_NOTE = "Placeholder price"
 
 interface Props {
@@ -18,9 +37,11 @@ const fieldsOf = (product: Product | undefined): ProductFields => ({
   collectionSlug: product?.collectionSlug ?? "",
   name: product?.name ?? "",
   price: product?.price ?? null,
+  compareAtPrice: product?.compareAtPrice ?? null,
   priceNote: product?.priceNote ?? "",
   description: product?.description ?? "",
   sizes: product?.sizes ?? ["S", "M", "L", "XL"],
+  colors: product?.colors ?? [],
   visible: product?.visible ?? true
 })
 
@@ -33,6 +54,8 @@ export function ProductEditor({ product, collections, onCollectionAdded, onSaved
   const [newCollection, setNewCollection] = useState("")
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [dragOver, setDragOver] = useState(false)
+  const [onSale, setOnSale] = useState(() => product?.compareAtPrice != null)
+  const [customColor, setCustomColor] = useState({ name: "", hex: "#7a5c3e" })
   // A new product has no id yet, so its photos wait here until the first save.
   const [pending, setPending] = useState<ReadonlyArray<{ file: File; preview: string }>>([])
   const fileInput = useRef<HTMLInputElement>(null)
@@ -47,6 +70,36 @@ export function ProductEditor({ product, collections, onCollectionAdded, onSaved
   const dirty = !product || JSON.stringify(fields) !== JSON.stringify(fieldsOf(product))
   const sizes = [...new Set([...STANDARD_SIZES, ...fields.sizes])]
 
+  const sameName = (a: Color, b: Color) => a.name.trim().toLowerCase() === b.name.trim().toLowerCase()
+  const hasColor = (color: Color) => fields.colors.some((c) => sameName(c, color))
+  const colorChoices = [...PRESET_COLORS, ...fields.colors.filter((c) => !PRESET_COLORS.some((p) => sameName(p, c)))]
+
+  const toggleColor = (color: Color) =>
+    set("colors", hasColor(color) ? fields.colors.filter((c) => !sameName(c, color)) : [...fields.colors, color])
+
+  const addCustomColor = () => {
+    const color = { name: customColor.name.trim(), hex: customColor.hex }
+    if (!color.name) return
+    set("colors", [...fields.colors.filter((c) => !sameName(c, color)), color])
+    setCustomColor((current) => ({ ...current, name: "" }))
+  }
+
+  const saleProblem = !onSale || fields.price === null
+    ? null
+    : fields.compareAtPrice === null
+    ? "Enter the original price"
+    : fields.compareAtPrice <= fields.price
+    ? "The original price must be higher than the sale price"
+    : null
+
+  const toggleSale = (on: boolean) => {
+    setOnSale(on)
+    if (!on) set("compareAtPrice", null)
+  }
+
+  const changeCompareAt = (value: string) =>
+    set("compareAtPrice", value === "" ? null : Math.max(0, Math.round(Number(value))))
+
   const toggleSize = (size: string) =>
     set("sizes", fields.sizes.includes(size) ? fields.sizes.filter((s) => s !== size) : [...fields.sizes, size])
 
@@ -56,8 +109,11 @@ export function ProductEditor({ product, collections, onCollectionAdded, onSaved
     setFields((current) => ({
       ...current,
       price,
+      // No price means "book an appointment", which can't be on sale.
+      compareAtPrice: price === null ? null : current.compareAtPrice,
       priceNote: current.priceNote === PLACEHOLDER_NOTE ? "" : current.priceNote
     }))
+    if (price === null) setOnSale(false)
   }
 
   const addCollection = async () => {
@@ -112,6 +168,10 @@ export function ProductEditor({ product, collections, onCollectionAdded, onSaved
 
   const save = async (event: FormEvent) => {
     event.preventDefault()
+    if (saleProblem) {
+      notify(saleProblem, true)
+      return
+    }
     setSaving(true)
     try {
       if (product) {
@@ -260,7 +320,7 @@ export function ProductEditor({ product, collections, onCollectionAdded, onSaved
 
       <div className="field-row">
         <label className="field">
-          <span>Price (₦)</span>
+          <span>{onSale ? "Sale price (₦)" : "Price (₦)"}</span>
           <input
             type="number"
             min="0"
@@ -280,6 +340,51 @@ export function ProductEditor({ product, collections, onCollectionAdded, onSaved
         </label>
       </div>
 
+      <label className="switch">
+        <input
+          type="checkbox"
+          checked={onSale}
+          disabled={fields.price === null}
+          onChange={(event) => toggleSale(event.target.checked)}
+        />
+        <span>
+          On sale — show the original price slashed
+          {fields.price === null && <span className="muted"> (add a price first)</span>}
+        </span>
+      </label>
+
+      {onSale && fields.price !== null && (
+        <div className="field-row">
+          <label className="field">
+            <span>Original price (₦)</span>
+            <input
+              type="number"
+              min="0"
+              step="1"
+              inputMode="numeric"
+              autoFocus={fields.compareAtPrice === null}
+              aria-invalid={saleProblem !== null}
+              value={fields.compareAtPrice ?? ""}
+              onChange={(event) => changeCompareAt(event.target.value)}
+            />
+          </label>
+          <div className="field">
+            <span>On the site</span>
+            {saleProblem
+              ? <p className="sale-preview warn">{saleProblem}</p>
+              : (
+                <p className="sale-preview">
+                  <s>₦{fields.compareAtPrice!.toLocaleString("en-NG")}</s>{" "}
+                  <strong>₦{fields.price.toLocaleString("en-NG")}</strong>{" "}
+                  <span className="muted">
+                    {Math.round((1 - fields.price / fields.compareAtPrice!) * 100)}% off
+                  </span>
+                </p>
+              )}
+          </div>
+        </div>
+      )}
+
       <label className="field">
         <span>Description</span>
         <textarea rows={4} value={fields.description} onChange={(event) => set("description", event.target.value)} />
@@ -294,6 +399,53 @@ export function ProductEditor({ product, collections, onCollectionAdded, onSaved
             </button>
           ))}
         </div>
+      </div>
+
+      <div className="field">
+        <span>Colours</span>
+        <div className="chips">
+          {colorChoices.map((color) => (
+            <button
+              key={color.name.toLowerCase()}
+              type="button"
+              className="color-chip"
+              aria-pressed={hasColor(color)}
+              onClick={() => toggleColor(color)}
+            >
+              <span className="swatch" style={{ background: color.hex }} />
+              {color.name}
+            </button>
+          ))}
+        </div>
+        <div className="inline custom-color">
+          <input
+            type="color"
+            aria-label="Pick a custom colour"
+            value={customColor.hex}
+            onChange={(event) => setCustomColor((current) => ({ ...current, hex: event.target.value }))}
+          />
+          <input
+            aria-label="Custom colour name"
+            placeholder="Another colour, e.g. Burnt orange"
+            maxLength={40}
+            value={customColor.name}
+            onChange={(event) => setCustomColor((current) => ({ ...current, name: event.target.value }))}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault()
+                addCustomColor()
+              }
+            }}
+          />
+          <button type="button" className="button" disabled={!customColor.name.trim()} onClick={addCustomColor}>
+            Add
+          </button>
+        </div>
+        <p className="muted hint">
+          {fields.colors.length === 0
+            ? "No colours picked, so customers won't be asked to choose one."
+            : `Customers choose from: ${fields.colors.map((c) => c.name).join(", ")}.`}
+        </p>
       </div>
 
       <label className="switch">

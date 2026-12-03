@@ -77,6 +77,42 @@ describe("admin", () => {
     expect(await env.MEDIA.head(key)).toBeNull()
   })
 
+  it("saves colours and a slashed original price", async () => {
+    const cookie = await signIn()
+    const created = await call("/api/admin/products", {
+      method: "POST",
+      cookie,
+      body: {
+        ...productInput,
+        price: 50000,
+        compareAtPrice: 70000,
+        colors: [{ name: "Emerald", hex: "#2E8B57" }, { name: "Black", hex: "#000000" }]
+      }
+    })
+    expect(created.status).toBe(201)
+    expect(created.json.compareAtPrice).toBe(70000)
+    expect(created.json.colors).toEqual([{ name: "Emerald", hex: "#2e8b57" }, { name: "Black", hex: "#000000" }])
+
+    const shop = await call(`/api/products/${created.json.id}`)
+    expect(shop.json.compareAtPrice).toBe(70000)
+    expect(shop.json.colors).toHaveLength(2)
+
+    const offSale = await call(`/api/admin/products/${created.json.id}`, {
+      method: "PATCH",
+      cookie,
+      body: { ...productInput, compareAtPrice: null, colors: [] }
+    })
+    expect(offSale.json.compareAtPrice).toBeNull()
+    expect(offSale.json.colors).toEqual([])
+
+    const cheaper = { ...productInput, price: 50000, compareAtPrice: 40000 }
+    expect((await call("/api/admin/products", { method: "POST", cookie, body: cheaper })).status).toBe(400)
+    const twice = { ...productInput, colors: [{ name: "Red", hex: "#ff0000" }, { name: "red", hex: "#ee0000" }] }
+    expect((await call("/api/admin/products", { method: "POST", cookie, body: twice })).status).toBe(400)
+    const badHex = { ...productInput, colors: [{ name: "Red", hex: "red" }] }
+    expect((await call("/api/admin/products", { method: "POST", cookie, body: badHex })).status).toBe(400)
+  })
+
   it("adds collections without duplicates", async () => {
     const cookie = await signIn()
     expect((await call("/api/admin/collections", { method: "POST", cookie, body: { name: "Summer Drop" } })).json.slug)

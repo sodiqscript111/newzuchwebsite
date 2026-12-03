@@ -77,6 +77,35 @@
     transition: opacity 0.2s;
 }
 
+.colorIndicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.colorDot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.4);
+}
+
+.colorDot:last-of-type {
+    margin-right: 4px;
+}
+
+.cardPrice {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0 6px;
+    text-align: right;
+}
+
+.cardWasPrice {
+    color: #888;
+}
+
 .card:hover .colorIndicator {
     opacity: 1;
 }

@@ -45,6 +45,20 @@ describe("checkout", () => {
     expect((await checkoutWith([{ productId: small.id, quantity: 1, size: "XL" }])).json.message).toMatch(/size XL/)
   })
 
+  it("needs a colour the product comes in, and keeps it on the order", async () => {
+    const product = await seedProduct({ colors: [{ name: "Emerald", hex: "#2e8b57" }, { name: "Black", hex: "#000000" }] })
+    const plain = await seedProduct()
+    expect((await checkoutWith([{ productId: product.id, quantity: 1, size: "M" }])).json.message).toMatch(/Choose a colour/)
+    expect((await checkoutWith([{ productId: product.id, quantity: 1, size: "M", color: "Pink" }])).status).toBe(409)
+    const { status, json } = await checkoutWith([
+      { productId: product.id, quantity: 1, size: "M", color: "emerald" },
+      { productId: plain.id, quantity: 1, size: "M" }
+    ])
+    expect(status).toBe(200)
+    const order = await call(`/api${json.orderPath}`)
+    expect(order.json.items.map((item: { color: string | null }) => item.color)).toEqual(["Emerald", null])
+  })
+
   it("offers standard sizes when a product has none saved, like the shop page does", async () => {
     const product = await seedProduct({ sizes: [] })
     expect((await checkoutWith([{ productId: product.id, quantity: 1, size: "M" }])).status).toBe(200)

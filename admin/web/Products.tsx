@@ -61,7 +61,12 @@ export function Products({ products, collections }: Props) {
                   {!product.visible && <span className="tag on-photo">Hidden</span>}
                 </div>
                 <h2>{product.name}</h2>
-                <p>{formatPrice(product)}</p>
+                <p>
+                  {product.compareAtPrice !== null && (
+                    <s className="muted">₦{product.compareAtPrice.toLocaleString("en-NG")}</s>
+                  )}{" "}
+                  {formatPrice(product)}
+                </p>
                 <p className="muted">{collectionName(product.collectionSlug)}</p>
                 {product.price !== null && product.priceNote && <p className="warn">{product.priceNote}</p>}
               </a>

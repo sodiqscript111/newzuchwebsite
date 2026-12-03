@@ -27,7 +27,14 @@ export const call = async (
 let counter = 0
 
 export const seedProduct = async (
-  overrides: Partial<{ name: string; price: number | null; sizes: string[]; visible: boolean; collection: string }> = {}
+  overrides: Partial<{
+    name: string
+    price: number | null
+    sizes: string[]
+    colors: Array<{ name: string; hex: string }>
+    visible: boolean
+    collection: string
+  }> = {}
 ) => {
   counter++
   const collection = overrides.collection ?? "poise"
@@ -36,8 +43,9 @@ export const seedProduct = async (
   await env.DB.batch([
     env.DB.prepare("INSERT OR IGNORE INTO collections (slug, name, position) VALUES (?, ?, 1)").bind(collection, "Poise"),
     env.DB.prepare(
-      `INSERT INTO products (id, collection_slug, slug, name, price, price_note, description, sizes, visible, created_at)
-       VALUES (?, ?, ?, ?, ?, '', '', ?, ?, ?)`
+      `INSERT INTO products (id, collection_slug, slug, name, price, price_note, description, sizes, colors, visible,
+        created_at)
+       VALUES (?, ?, ?, ?, ?, '', '', ?, ?, ?, ?)`
     ).bind(
       id,
       collection,
@@ -45,6 +53,7 @@ export const seedProduct = async (
       overrides.name ?? `Item ${counter}`,
       overrides.price === undefined ? 45000 : overrides.price,
       JSON.stringify(overrides.sizes ?? ["S", "M", "L"]),
+      JSON.stringify(overrides.colors ?? []),
       overrides.visible === false ? 0 : 1,
       new Date().toISOString()
     ),

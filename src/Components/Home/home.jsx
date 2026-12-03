@@ -45,7 +45,7 @@ const Home = () => {
       {/* Mobile Menu Overlay */}
       {isMobileMenuOpen && (
         <div className="mobileMenuOverlay">
-          <StoreNavigation />
+          <StoreNavigation onNavigate={() => setIsMobileMenuOpen(false)} />
         </div>
       )}
 
@@ -67,6 +67,8 @@ const Home = () => {
               collectionId={product.collectionId}
               name={product.name}
               price={product.price}
+              compareAtPrice={product.compareAtPrice}
+              colors={product.colors}
               imageUrl={product.imageUrl}
             />
           ))}

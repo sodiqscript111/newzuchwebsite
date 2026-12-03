@@ -37,6 +37,7 @@ const Cart = () => {
           items: cartItems.map((item) => ({
             productId: item.productId,
             quantity: item.quantity,
+            ...(item.color ? { color: item.color } : {}),
             ...(item.size ? { size: item.size } : { measurements: item.measurements }),
           })),
         },

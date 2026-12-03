@@ -4,7 +4,7 @@ import PropTypes from "prop-types";
 const STORAGE_KEY = "zuch-cart";
 
 const lineKey = (item) =>
-  `${item.productId}|${item.size ?? ""}|${item.measurements ? JSON.stringify(item.measurements) : ""}`;
+  `${item.productId}|${item.color ?? ""}|${item.size ?? ""}|${item.measurements ? JSON.stringify(item.measurements) : ""}`;
 
 const loadCart = () => {
   try {

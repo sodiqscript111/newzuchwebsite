@@ -84,6 +84,70 @@
     color: #666;
 }
 
+.was-price {
+    color: #999;
+    margin-right: 0.25rem;
+}
+
+.sale-price {
+    color: #000;
+}
+
+.sale-badge {
+    display: inline-block;
+    margin-left: 0.5rem;
+    padding: 0.1rem 0.4rem;
+    border: 0.5px solid #000;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    color: #000;
+    vertical-align: middle;
+}
+
+.selected-color-name {
+    font-weight: 400;
+}
+
+.colorGrid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 2rem;
+}
+
+.colorButton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 4px;
+    background: #fff;
+    border: 0.5px solid #ccc;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: border-color 0.2s, transform 0.15s;
+}
+
+.colorButton:hover {
+    border-color: #000;
+}
+
+.colorButton:active {
+    transform: scale(0.95);
+}
+
+.colorButton.selected {
+    border: 2px solid #000;
+}
+
+.colorSwatch {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.3);
+}
+
 .description {
     margin-bottom: 2rem;
     line-height: 1.6;

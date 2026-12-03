@@ -4,7 +4,9 @@ import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import './ProductCard.css';
 
-const ProductCard = ({ id, collectionId, name, price, imageUrl }) => {
+const formatPrice = (amount) => `₦${amount.toLocaleString('en-NG', { minimumFractionDigits: 2 })}`;
+
+const ProductCard = ({ id, collectionId, name, price, compareAtPrice = null, colors = [], imageUrl }) => {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
 
@@ -69,11 +71,19 @@ const ProductCard = ({ id, collectionId, name, price, imageUrl }) => {
 
         <div className="info">
           <span>{name}</span>
-          {isHovered ? (
-            <span className="colorIndicator">One Color</span>
+          {isHovered && colors.length > 0 ? (
+            <span className="colorIndicator">
+              {colors.slice(0, 5).map((color) => (
+                <span key={color.name} className="colorDot" style={{ background: color.hex }} title={color.name} />
+              ))}
+              {colors.length === 1 ? colors[0].name : `${colors.length} Colours`}
+            </span>
+          ) : price === null ? (
+            <span>Price on request</span>
           ) : (
-            <span>
-              {price === null ? 'Price on request' : `₦${price.toLocaleString('en-NG', { minimumFractionDigits: 2 })}`}
+            <span className="cardPrice">
+              {compareAtPrice !== null && <s className="cardWasPrice">{formatPrice(compareAtPrice)}</s>}
+              <span>{formatPrice(price)}</span>
             </span>
           )}
         </div>

@@ -27,7 +27,7 @@ const VIEWS = [
 const formatDate = (iso: string) =>
   new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })
 
-const describeSize = (item: Order["items"][number]) => {
+const describeFit = (item: Order["items"][number]) => {
   if (item.size) return `Size ${item.size}`
   if (item.measurements) {
     const { chest, waist, hips, length } = item.measurements
@@ -111,7 +111,7 @@ function OrderCard({ order, onChange, onError }: { readonly order: Order } & Omi
             {item.imageUrl ? <img src={item.imageUrl} alt="" loading="lazy" /> : <span className="no-photo" />}
             <div>
               <p>{item.quantity > 1 && <strong>{item.quantity} × </strong>}{item.name}</p>
-              <p className="muted">{describeSize(item)}</p>
+              <p className="muted">{[item.color, describeFit(item)].filter(Boolean).join(" · ")}</p>
             </div>
           </li>
         ))}

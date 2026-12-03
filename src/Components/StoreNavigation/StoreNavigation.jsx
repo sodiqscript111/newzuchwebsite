@@ -1,13 +1,19 @@
 import { useContext } from 'react';
+import PropTypes from 'prop-types';
 import { Link } from 'react-router-dom';
 import { ProductContext } from '../../context/productContext';
 import './StoreNavigation.css';
 
-const StoreNavigation = () => {
+const StoreNavigation = ({ onNavigate }) => {
     const { collections } = useContext(ProductContext);
 
     return (
-        <nav className="navContainer">
+        <nav
+            className="navContainer"
+            onClick={(event) => {
+                if (onNavigate && event.target.closest('a')) onNavigate();
+            }}
+        >
             <ul className="navList">
                 <li className="navItem">
                     <Link to="/shopall" className="navLink">All Products</Link>
@@ -41,6 +47,10 @@ const StoreNavigation = () => {
             </ul>
         </nav>
     );
+};
+
+StoreNavigation.propTypes = {
+    onNavigate: PropTypes.func,
 };
 
 export default StoreNavigation;

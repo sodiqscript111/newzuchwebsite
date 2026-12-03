@@ -5,7 +5,7 @@ const escape = (text: string) =>
 
 const naira = (amount: number) => `₦${amount.toLocaleString("en-NG")}`
 
-const sizeOf = (item: Order["items"][number]) => {
+const fitOf = (item: Order["items"][number]) => {
   if (item.size) return `Size ${item.size}`
   if (item.measurements) {
     const { chest, waist, hips, length } = item.measurements
@@ -13,6 +13,8 @@ const sizeOf = (item: Order["items"][number]) => {
   }
   return ""
 }
+
+const sizeOf = (item: Order["items"][number]) => [item.color, fitOf(item)].filter(Boolean).join(" · ")
 
 const layout = (heading: string, body: string) => `<!doctype html>
 <html><body style="margin:0;padding:24px;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5">

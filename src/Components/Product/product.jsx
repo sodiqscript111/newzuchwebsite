@@ -19,6 +19,7 @@ const ProductDetail = () => {
   const [customSize, setCustomSize] = useState({ chest: '', waist: '', hips: '', length: '' });
   const [selectedStandardSize, setSelectedStandardSize] = useState(null);
   const [isCustomSize, setIsCustomSize] = useState(false);
+  const [selectedColor, setSelectedColor] = useState(null);
   const [notification, setNotification] = useState(null);
   const [selectedImage, setSelectedImage] = useState(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -30,6 +31,7 @@ const ProductDetail = () => {
       .then((data) => {
         if (!active) return;
         setProduct(data);
+        setSelectedColor(data.colors?.length === 1 ? data.colors[0].name : null);
         setError(null);
       })
       .catch((err) => active && setError(err.status === 404 ? 'Product not found.' : err.message))
@@ -45,6 +47,10 @@ const ProductDetail = () => {
   };
 
   const addToCart = () => {
+    if (product.colors.length > 0 && !selectedColor) {
+      showNotification('Please select a colour.');
+      return false;
+    }
     if (!isCustomSize && !selectedStandardSize) {
       showNotification('Please select a size.');
       return false;
@@ -61,6 +67,7 @@ const ProductDetail = () => {
       price: product.price,
       imageUrl: product.images[0]?.url ?? null,
       quantity: 1,
+      ...(selectedColor ? { color: selectedColor } : {}),
       ...(isCustomSize ? { measurements } : { size: selectedStandardSize }),
     });
     return true;
@@ -113,7 +120,25 @@ const ProductDetail = () => {
       <div className="infoSection">
         <div className="product-info-header">
           <h1 className="name">{product.name}</h1>
-          <p className="price">{product.price === null ? product.priceNote || 'Price on request' : formatNaira(product.price)}</p>
+          {product.price === null ? (
+            <p className="price">{product.priceNote || 'Price on request'}</p>
+          ) : (
+            <p className="price">
+              {product.compareAtPrice !== null && (
+                <>
+                  <s className="was-price" aria-label={`Was ${formatNaira(product.compareAtPrice)}`}>
+                    {formatNaira(product.compareAtPrice)}
+                  </s>{' '}
+                </>
+              )}
+              <span className={product.compareAtPrice !== null ? 'sale-price' : undefined}>{formatNaira(product.price)}</span>
+              {product.compareAtPrice !== null && (
+                <span className="sale-badge">
+                  {Math.round((1 - product.price / product.compareAtPrice) * 100)}% off
+                </span>
+              )}
+            </p>
+          )}
         </div>
 
         {product.description && (
@@ -132,6 +157,28 @@ const ProductDetail = () => {
           </div>
         ) : (
           <div className="section">
+            {product.colors.length > 0 && (
+              <>
+                <h3 className="sectionTitle">
+                  Colour{selectedColor && <span className="selected-color-name">: {selectedColor}</span>}
+                </h3>
+                <div className="colorGrid" role="group" aria-label="Colour">
+                  {product.colors.map((color) => (
+                    <button
+                      key={color.name}
+                      type="button"
+                      className={`colorButton ${selectedColor === color.name ? 'selected' : ''}`}
+                      aria-pressed={selectedColor === color.name}
+                      aria-label={color.name}
+                      title={color.name}
+                      onClick={() => setSelectedColor(color.name)}
+                    >
+                      <span className="colorSwatch" style={{ background: color.hex }} />
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
             <div className="size-toggle">
               <button className={`toggle-button ${!isCustomSize ? 'active' : ''}`} onClick={() => setIsCustomSize(false)}>
                 Standard Sizes
@@ -192,7 +239,7 @@ const ProductDetail = () => {
 
       {isMobileMenuOpen && (
         <div className="mobileMenuOverlay">
-          <StoreNavigation />
+          <StoreNavigation onNavigate={() => setIsMobileMenuOpen(false)} />
         </div>
       )}
 

@@ -29,6 +29,7 @@ interface ItemRow {
   quantity: number
   size: OrderItem["size"]
   measurements: string | null
+  color: string | null
 }
 
 const toItem = (row: ItemRow): OrderItem => ({
@@ -38,7 +39,8 @@ const toItem = (row: ItemRow): OrderItem => ({
   unitPrice: row.unit_price,
   quantity: row.quantity,
   size: row.size,
-  measurements: row.measurements ? JSON.parse(row.measurements) : null
+  measurements: row.measurements ? JSON.parse(row.measurements) : null,
+  color: row.color
 })
 
 const toOrder = (row: OrderRow, items: ReadonlyArray<ItemRow>): Order => ({
@@ -77,6 +79,7 @@ export type PricedItem = {
   name: string
   imageKey: string | null
   unitPrice: number
+  color: string | null
   item: CheckoutInput["items"][number]
 }
 
@@ -88,12 +91,20 @@ export const priceCart = async (db: D1Database, input: CheckoutInput): Promise<P
   const ids = [...new Set(input.items.map((item) => item.productId))]
   const { results } = await db
     .prepare(
-      `SELECT p.id, p.name, p.price, p.sizes, p.visible,
+      `SELECT p.id, p.name, p.price, p.sizes, p.colors, p.visible,
         (SELECT key FROM product_images i WHERE i.product_id = p.id ORDER BY position LIMIT 1) AS image_key
        FROM products p WHERE p.id IN (${ids.map(() => "?").join(",")})`
     )
     .bind(...ids)
-    .all<{ id: string; name: string; price: number | null; sizes: string; visible: number; image_key: string | null }>()
+    .all<{
+      id: string
+      name: string
+      price: number | null
+      sizes: string
+      colors: string
+      visible: number
+      image_key: string | null
+    }>()
   const products = new Map(results.map((row) => [row.id, row]))
 
   const items: PricedItem[] = []
@@ -106,7 +117,21 @@ export const priceCart = async (db: D1Database, input: CheckoutInput): Promise<P
     if (item.size && !offered.includes(item.size)) {
       return { error: `${product.name} isn't available in size ${item.size}` }
     }
-    items.push({ productId: product.id, name: product.name, imageKey: product.image_key, unitPrice: product.price, item })
+    const colors = (JSON.parse(product.colors) as Array<{ name: string }>).map((color) => color.name)
+    let color: string | null = null
+    if (colors.length > 0) {
+      if (!item.color) return { error: `Choose a colour for ${product.name}` }
+      color = colors.find((name) => name.toLowerCase() === item.color!.toLowerCase()) ?? null
+      if (!color) return { error: `${product.name} isn't available in ${item.color}` }
+    }
+    items.push({
+      productId: product.id,
+      name: product.name,
+      imageKey: product.image_key,
+      unitPrice: product.price,
+      color,
+      item
+    })
   }
   return { items, total: items.reduce((sum, line) => sum + line.unitPrice * line.item.quantity, 0) }
 }
@@ -142,7 +167,7 @@ export const createOrder = async (
         ...input.items.map((line) =>
           db.prepare(
             `INSERT INTO order_items (id, order_id, product_id, product_name, image_key, unit_price, quantity, size,
-              measurements) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+              measurements, color) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
           ).bind(
             newId(),
             id,
@@ -152,7 +177,8 @@ export const createOrder = async (
             line.unitPrice,
             line.item.quantity,
             line.item.size ?? null,
-            line.item.measurements ? JSON.stringify(line.item.measurements) : null
+            line.item.measurements ? JSON.stringify(line.item.measurements) : null,
+            line.color
           )
         )
       ])

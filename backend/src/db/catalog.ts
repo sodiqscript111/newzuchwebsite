@@ -8,9 +8,11 @@ interface ProductRow {
   slug: string
   name: string
   price: number | null
+  compare_at_price: number | null
   price_note: string
   description: string
   sizes: string
+  colors: string
   visible: number
 }
 
@@ -33,9 +35,11 @@ const toProduct = (row: ProductRow, images: ReadonlyArray<ImageRow>) =>
     collectionSlug: row.collection_slug,
     name: row.name,
     price: row.price,
+    compareAtPrice: row.compare_at_price,
     priceNote: row.price_note,
     description: row.description,
     sizes: JSON.parse(row.sizes),
+    colors: JSON.parse(row.colors),
     visible: row.visible === 1,
     images: images.map((image) => ({ id: image.id, url: mediaUrl(image.key) }))
   }) as Product
@@ -105,8 +109,9 @@ export const createProduct = async (db: D1Database, input: ProductInput) => {
   const slug = await uniqueSlug(db, input.collectionSlug, input.name)
   await db
     .prepare(
-      `INSERT INTO products (id, collection_slug, slug, name, price, price_note, description, sizes, visible, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO products (id, collection_slug, slug, name, price, compare_at_price, price_note, description, sizes,
+        colors, visible, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .bind(
       id,
@@ -114,9 +119,11 @@ export const createProduct = async (db: D1Database, input: ProductInput) => {
       slug,
       input.name,
       input.price,
+      input.compareAtPrice,
       input.priceNote,
       input.description,
       JSON.stringify(input.sizes),
+      JSON.stringify(input.colors),
       input.visible ? 1 : 0,
       nowIso()
     )
@@ -133,17 +140,19 @@ export const updateProduct = async (db: D1Database, id: string, input: ProductIn
     : await uniqueSlug(db, input.collectionSlug, current.slug, id)
   await db
     .prepare(
-      `UPDATE products SET collection_slug = ?, slug = ?, name = ?, price = ?, price_note = ?, description = ?,
-       sizes = ?, visible = ? WHERE id = ?`
+      `UPDATE products SET collection_slug = ?, slug = ?, name = ?, price = ?, compare_at_price = ?, price_note = ?,
+       description = ?, sizes = ?, colors = ?, visible = ? WHERE id = ?`
     )
     .bind(
       input.collectionSlug,
       slug,
       input.name,
       input.price,
+      input.compareAtPrice,
       input.priceNote,
       input.description,
       JSON.stringify(input.sizes),
+      JSON.stringify(input.colors),
       input.visible ? 1 : 0,
       id
     )

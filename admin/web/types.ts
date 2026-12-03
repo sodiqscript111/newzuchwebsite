@@ -5,6 +5,11 @@ export interface Collection {
   name: string
 }
 
+export interface Color {
+  name: string
+  hex: string
+}
+
 export interface ProductImage {
   id: string
   url: string
@@ -16,16 +21,18 @@ export interface Product {
   collectionSlug: string
   name: string
   price: number | null
+  compareAtPrice: number | null
   priceNote: string
   description: string
   sizes: Array<string>
+  colors: Array<Color>
   visible: boolean
   images: Array<ProductImage>
 }
 
 export type ProductFields = Pick<
   Product,
-  "collectionSlug" | "name" | "price" | "priceNote" | "description" | "sizes" | "visible"
+  "collectionSlug" | "name" | "price" | "compareAtPrice" | "priceNote" | "description" | "sizes" | "colors" | "visible"
 >
 
 export type OrderStatus =
@@ -52,6 +59,7 @@ export interface OrderItem {
   quantity: number
   size: Size | null
   measurements: Measurements | null
+  color: string | null
 }
 
 export interface Order {

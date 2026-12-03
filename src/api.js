@@ -33,7 +33,7 @@ export async function api(path, { method = "GET", body } = {}) {
 export const formatNaira = (amount) =>
   `₦${Number(amount).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-export const describeItemSize = (item) => {
+const describeFit = (item) => {
   if (item.size) return `Size ${item.size}`;
   if (item.measurements) {
     const { chest, waist, hips, length } = item.measurements;
@@ -41,6 +41,8 @@ export const describeItemSize = (item) => {
   }
   return "";
 };
+
+export const describeItemSize = (item) => [item.color, describeFit(item)].filter(Boolean).join(" · ");
 
 export const ORDER_STATUS_LABELS = {
   awaiting_payment: "Awaiting payment",

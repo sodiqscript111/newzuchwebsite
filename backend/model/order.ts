@@ -27,7 +27,8 @@ export const CheckoutItem = z
     productId: ProductId,
     quantity: z.int().min(1).max(20),
     size: Size.optional(),
-    measurements: Measurements.optional()
+    measurements: Measurements.optional(),
+    color: z.string().trim().min(1).max(40).optional()
   })
   .refine((item) => (item.size === undefined) !== (item.measurements === undefined), {
     message: "Choose a size or enter measurements for each item"
@@ -60,7 +61,8 @@ export const OrderItem = z.object({
   unitPrice: Naira,
   quantity: z.int(),
   size: Size.nullable(),
-  measurements: Measurements.nullable()
+  measurements: Measurements.nullable(),
+  color: z.string().nullable()
 })
 export type OrderItem = z.infer<typeof OrderItem>
 

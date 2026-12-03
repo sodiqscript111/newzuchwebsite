@@ -1,6 +1,6 @@
-import type { Collection, Order, OrderStatus, Product, ProductFields } from "./types.ts"
+import type { Collection, Color, Order, OrderStatus, Product, ProductFields } from "./types.ts"
 
-export type { Collection, Order, OrderStatus, Product, ProductFields }
+export type { Collection, Color, Order, OrderStatus, Product, ProductFields }
 
 export class SignedOut extends Error {}
 
